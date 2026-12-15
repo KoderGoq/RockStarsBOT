@@ -151,6 +151,13 @@ Los miembros eligen recibirlos: nadie recibe un MD sin haberse suscrito antes. E
 - **Suscribirse sigue funcionando** con los avisos apagados, y `/koth prueba` también.
 - **Es por instancia:** el estado vive en la base de datos de cada bot. Si ejecutas el bot en tu PC y en el host a la vez (cada uno con su `.sqlite`), hay que apagar cada uno por separado.
 
+## Verificación de miembros
+
+`/verificar usuario rol` da a un miembro uno de estos roles: `┇ᴍᴇᴍʙᴇʀ`, `┇ꜰʀɪᴇɴᴅꜱ` o `┇ɪɴᴠɪᴛᴀᴅᴏꜱ`, y le quita `┇ɴᴏ ᴠᴇʀɪꜰɪᴄᴀᴅᴏ`. Solo lo puede usar quien tenga **Gestionar roles**. La respuesta es privada y, además, queda una confirmación visible en el canal.
+
+- Los roles se configuran por ID en [`src/config/verification.config.ts`](src/config/verification.config.ts). Con `exclusiveRoles: true`, al dar uno de los tres se quitan los otros dos.
+- El bot necesita **Gestionar roles** y su rol debe estar **por encima** de los roles que asigna (ser Administrador no basta). Si no, lo avisa en el log al arrancar y en la respuesta del comando.
+
 ## Iconos (Lucide)
 
 Los mensajes usan iconos de [Lucide](https://lucide.dev/icons) en lugar de emojis Unicode. Discord no puede renderizar componentes de React ni SVG, así que los iconos se convierten a PNG y se suben como **emojis de la aplicación** (los ves en el Developer Portal → **Emojis**). Los emojis de aplicación son privados del bot: funcionan en cualquier servidor sin que tengas que subirlos a cada uno.
