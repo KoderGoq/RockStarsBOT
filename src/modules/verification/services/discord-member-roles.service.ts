@@ -1,5 +1,9 @@
 import { type Client, DiscordAPIError, type Guild, RESTJSONErrorCodes } from 'discord.js';
-import type { MemberRolesGateway, RoleChangeOutcome } from '../domain/verification.ports.js';
+import type {
+  MemberRolesGateway,
+  MemberSnapshot,
+  RoleChangeOutcome,
+} from '../domain/verification.ports.js';
 
 /** Adaptador de Discord: lee y cambia los roles de los miembros del servidor. */
 export class DiscordMemberRolesGateway implements MemberRolesGateway {
@@ -8,12 +12,20 @@ export class DiscordMemberRolesGateway implements MemberRolesGateway {
     private readonly guildId: string,
   ) {}
 
-  async findRoleIds(userId: string): Promise<readonly string[] | null> {
+  async findMember(userId: string): Promise<MemberSnapshot | null> {
     const guild = await this.fetchGuild();
+    // `force`: sin el intent de miembros la caché no se entera de los cambios de roles.
+    await guild.members.fetchMe({ force: true });
     try {
-      // `force`: sin el intent de miembros la caché no se entera de los cambios.
       const member = await guild.members.fetch({ user: userId, force: true });
-      return [...member.roles.cache.keys()];
+      const roles = member.roles.cache.filter((role) => role.id !== guild.id);
+      return {
+        roleIds: roles.map((role) => role.id),
+        removableRoleIds: roles.filter((role) => role.editable).map((role) => role.id),
+        highestRolePosition: member.roles.highest.position,
+        isOwner: guild.ownerId === userId,
+        isBot: member.user.bot,
+      };
     } catch (error: unknown) {
       if (
         hasCode(error, RESTJSONErrorCodes.UnknownMember) ||
@@ -34,6 +46,12 @@ export class DiscordMemberRolesGateway implements MemberRolesGateway {
   removeRole(userId: string, roleId: string, reason: string): Promise<RoleChangeOutcome> {
     return this.change(async (guild) => {
       await guild.members.removeRole({ user: userId, role: roleId, reason });
+    });
+  }
+
+  setRoles(userId: string, roleIds: readonly string[], reason: string): Promise<RoleChangeOutcome> {
+    return this.change(async (guild) => {
+      await guild.members.edit(userId, { roles: [...roleIds], reason });
     });
   }
 

@@ -155,6 +155,8 @@ Los miembros eligen recibirlos: nadie recibe un MD sin haberse suscrito antes. E
 
 `/verificar usuario rol` da a un miembro uno de estos roles: `┇ᴍᴇᴍʙᴇʀ`, `┇ꜰʀɪᴇɴᴅꜱ` o `┇ɪɴᴠɪᴛᴀᴅᴏꜱ`, y le quita `┇ɴᴏ ᴠᴇʀɪꜰɪᴄᴀᴅᴏ`. Solo lo puede usar quien tenga **Gestionar roles**. La respuesta es privada y, además, queda una confirmación visible en el canal.
 
+`/desverificar usuario` deja a alguien como recién llegado: le quita **todos** los roles que el bot pueda quitar y le pone `┇ɴᴏ ᴠᴇʀɪꜰɪᴄᴀᴅᴏ`. No se puede usar contra uno mismo, contra un bot ni contra alguien de rango igual o superior. Los roles quitados quedan listados en la confirmación del canal y en el log, para poder devolverlos. No se pueden quitar los roles gestionados por Discord (boost, integraciones) ni los que estén por encima del rol del bot.
+
 - Los roles se configuran por ID en [`src/config/verification.config.ts`](src/config/verification.config.ts). Con `exclusiveRoles: true`, al dar uno de los tres se quitan los otros dos.
 - El bot necesita **Gestionar roles** y su rol debe estar **por encima** de los roles que asigna (ser Administrador no basta). Si no, lo avisa en el log al arrancar y en la respuesta del comando.
 

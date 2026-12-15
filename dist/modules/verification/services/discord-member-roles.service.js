@@ -7,12 +7,20 @@ export class DiscordMemberRolesGateway {
         this.client = client;
         this.guildId = guildId;
     }
-    async findRoleIds(userId) {
+    async findMember(userId) {
         const guild = await this.fetchGuild();
+        // `force`: sin el intent de miembros la caché no se entera de los cambios de roles.
+        await guild.members.fetchMe({ force: true });
         try {
-            // `force`: sin el intent de miembros la caché no se entera de los cambios.
             const member = await guild.members.fetch({ user: userId, force: true });
-            return [...member.roles.cache.keys()];
+            const roles = member.roles.cache.filter((role) => role.id !== guild.id);
+            return {
+                roleIds: roles.map((role) => role.id),
+                removableRoleIds: roles.filter((role) => role.editable).map((role) => role.id),
+                highestRolePosition: member.roles.highest.position,
+                isOwner: guild.ownerId === userId,
+                isBot: member.user.bot,
+            };
         }
         catch (error) {
             if (hasCode(error, RESTJSONErrorCodes.UnknownMember) ||
@@ -30,6 +38,11 @@ export class DiscordMemberRolesGateway {
     removeRole(userId, roleId, reason) {
         return this.change(async (guild) => {
             await guild.members.removeRole({ user: userId, role: roleId, reason });
+        });
+    }
+    setRoles(userId, roleIds, reason) {
+        return this.change(async (guild) => {
+            await guild.members.edit(userId, { roles: [...roleIds], reason });
         });
     }
     async findUnassignableRoleIds(roleIds) {

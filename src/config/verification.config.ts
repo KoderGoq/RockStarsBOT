@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 /**
- * Configuración de `/verificar`. Los roles se identifican por su ID (no por el nombre),
- * así que renombrarlos en Discord no rompe nada. Si un rol se borra y se vuelve a crear,
- * hay que actualizar su ID aquí y ejecutar `pnpm commands:deploy`.
+ * Configuración de `/verificar` y `/desverificar`. Los roles se identifican por su ID (no por
+ * el nombre), así que renombrarlos en Discord no rompe nada. Si un rol se borra y se vuelve a
+ * crear, hay que actualizar su ID aquí y ejecutar `pnpm commands:deploy`.
  */
 const rawVerificationConfig = {
   /** Roles que se pueden dar con `/verificar`, en el orden en que aparecen en el comando. */
@@ -12,8 +12,11 @@ const rawVerificationConfig = {
     { key: 'friends', label: '┇ꜰʀɪᴇɴᴅꜱ', roleId: '1533303430972702842' },
     { key: 'invitados', label: '┇ɪɴᴠɪᴛᴀᴅᴏꜱ', roleId: '1581448385427279923' },
   ],
-  /** Roles que se quitan al verificar (┇ɴᴏ ᴠᴇʀɪꜰɪᴄᴀᴅᴏ). */
-  removeOnVerify: ['1510104515062272174'],
+  /**
+   * Rol de quien acaba de entrar (┇ɴᴏ ᴠᴇʀɪꜰɪᴄᴀᴅᴏ): `/verificar` lo quita y
+   * `/desverificar` lo vuelve a poner en lugar de todos los demás.
+   */
+  unverifiedRoleId: '1510104515062272174',
   /**
    * Si es `true`, al dar uno de los roles de arriba se quitan los otros dos (un miembro solo
    * puede ser Member, Friend o Invitado). Si es `false`, solo se añade el elegido.
@@ -34,7 +37,7 @@ const verificationConfigSchema = z.object({
     .refine((roles) => new Set(roles.map((role) => role.roleId)).size === roles.length, {
       message: 'No puede repetirse el mismo rol',
     }),
-  removeOnVerify: z.array(roleId),
+  unverifiedRoleId: roleId,
   exclusiveRoles: z.boolean(),
 });
 
