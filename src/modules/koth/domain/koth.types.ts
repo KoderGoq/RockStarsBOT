@@ -14,7 +14,7 @@ export interface KothSlot {
   readonly minute: number;
   /**
    * Días en que se celebra, según el día natural de su inicio en la zona oficial.
-   * Así, un KOTH de las 02:00 del sábado cuenta como sábado.
+   * Así, un KOTH de las 02:00 del sábado cuenta como sábado y no como viernes.
    */
   readonly days: readonly Weekday[];
 }

@@ -2,13 +2,13 @@
 
 Bot de Discord para el servidor de Minecraft **Boutcraft** (`boutcraft.xyz`). Anuncia automáticamente los eventos **KOTH (King of the Hill)** y ofrece comandos slash para consultar los horarios.
 
-- Tres KOTH al día: **17:00**, **22:00** y **02:00** (hora oficial de España, `Europe/Madrid`), **excepto los sábados, que solo hay el de las 02:00**. El de las 02:00 cuenta en el día natural en que ocurre.
+- Dos KOTH (hora oficial de España, `Europe/Madrid`): el **Templo**, a las **19:00** todos los días, y el **Coliseo**, a las **22:00** todos los días **menos el jueves**.
 
-| Día             | KOTH                 |
-| --------------- | -------------------- |
-| Lunes a viernes | 02:00, 17:00 y 22:00 |
-| **Sábado**      | **solo 02:00**       |
-| Domingo         | 02:00, 17:00 y 22:00 |
+| Día                       | KOTH                         |
+| ------------------------- | ---------------------------- |
+| Lunes, martes y miércoles | Templo 19:00 · Coliseo 22:00 |
+| **Jueves**                | **solo Templo 19:00**        |
+| Viernes, sábado y domingo | Templo 19:00 · Coliseo 22:00 |
 
 Los días de cada KOTH se definen en [`src/config/koth.config.ts`](src/config/koth.config.ts) (`days`, de 1 = lunes a 7 = domingo).
 
@@ -275,12 +275,13 @@ Los KOTH que ya han comenzado nunca se anuncian.
 
 Las horas se definen como **hora de reloj** en `Europe/Madrid` y se convierten a instantes exactos con la base de datos IANA (Luxon). No se usan offsets fijos.
 
-| Situación                                     | Comportamiento                                                                                                                                                                                |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Horario normal                                | 17:00 → avisos 16:00, 16:30 y 16:50.                                                                                                                                                          |
-| KOTH de las 02:00                             | Pertenece al día natural siguiente al KOTH de las 22:00.                                                                                                                                      |
-| **Último domingo de marzo** (02:00 → 03:00)   | Las 02:00 no existen ese día. El KOTH se resuelve al primer instante válido (**03:00 CEST**, el mismo instante que las 02:00 de invierno). Los avisos se publican a las 01:00, 01:30 y 01:50. |
-| **Último domingo de octubre** (03:00 → 02:00) | Las 02:00 ocurren dos veces. Se usa **la primera**, igual que `cron`, y el KOTH se anuncia **una sola vez**. Los avisos se publican a las 01:00, 01:30 y 01:50 CEST.                          |
+| Situación                                     | Comportamiento                                                                                                                                                                |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Horario normal                                | Templo 19:00 → avisos 18:00, 18:30 y 18:50. Coliseo 22:00 → avisos 21:00, 21:30 y 21:50.                                                                                      |
+| **Cambios de hora** (marzo y octubre)         | Los KOTH siguen a las 19:00 y 22:00 de España; lo que cambia es su equivalente en UTC. Ninguno cae en la hora del cambio (02:00-03:00).                                       |
+| KOTH configurado a las 02:00 (si se añade)    | Pertenece al día natural en que ocurre.                                                                                                                                       |
+| **Último domingo de marzo** (02:00 → 03:00)   | Si un KOTH se configurara a las 02:00, no existen ese día: se resuelve al primer instante válido (**03:00 CEST**). Los avisos siguen siendo 60, 30 y 10 minutos reales antes. |
+| **Último domingo de octubre** (03:00 → 02:00) | Si un KOTH se configurara a las 02:00, esa hora ocurre dos veces: se usa **la primera**, igual que `cron`, y el KOTH se anuncia **una sola vez**.                             |
 
 Los avisos se calculan restando **duraciones absolutas**: "60 minutos antes" son siempre 60 minutos reales. Las claves y las fechas guardadas usan **UTC ISO**, que es único e inmune a los cambios de horario.
 
@@ -289,12 +290,12 @@ Los avisos se calculan restando **duraciones absolutas**: "60 minutos antes" son
 Ejemplo de aviso publicado en el canal:
 
 ```
-⚔️ **¡KOTH 1 en Boutcraft dentro de 1 hora!**
+⚔️ **¡KOTH Templo en Boutcraft dentro de 1 hora!**
 Prepara tu kit y reúne a tu equipo: la colina se disputa muy pronto.
 
 📅 **Fecha:** <t:1794240000:F>
 ⏳ **Comienza:** <t:1794240000:R>
-🕐 **Hora oficial (España):** 17:00
+🕐 **Hora oficial (España):** 19:00
 🌐 **IP:** `boutcraft.xyz`
 ```
 

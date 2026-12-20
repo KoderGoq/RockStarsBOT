@@ -18,7 +18,29 @@ export function utc(iso: string): DateTime {
   return date;
 }
 
+/**
+ * Calendario de PRUEBA, independiente del real: tres KOTH al día (17:00, 22:00 y 02:00), y
+ * los sábados solo el de las 02:00. Las pruebas del scheduler, los MD y el cálculo de fechas
+ * (cambios de hora, medianoche, reinicios...) usan este calendario para que no se rompan
+ * cada vez que cambian los horarios reales del servidor. El calendario real se comprueba
+ * aparte, en `koth-schedule-config.test.ts`.
+ */
+const TEST_SLOTS = [
+  { id: 'koth-1', name: 'KOTH 1', hour: 17, minute: 0, days: [1, 2, 3, 4, 5, 7] },
+  { id: 'koth-2', name: 'KOTH 2', hour: 22, minute: 0, days: [1, 2, 3, 4, 5, 7] },
+  { id: 'koth-3', name: 'KOTH 3', hour: 2, minute: 0, days: [1, 2, 3, 4, 5, 6, 7] },
+] as const;
+
 export function createTimeService(): KothTimeService {
+  return new KothTimeService({
+    timezone: MADRID,
+    slots: TEST_SLOTS,
+    reminderOffsetsMinutes: kothConfig.reminderOffsetsMinutes,
+  });
+}
+
+/** Servicio de tiempo con el calendario REAL del servidor (el de `koth.config.ts`). */
+export function createRealScheduleTimeService(): KothTimeService {
   return new KothTimeService({
     timezone: MADRID,
     slots: kothConfig.slots,

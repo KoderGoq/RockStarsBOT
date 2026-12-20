@@ -73,7 +73,7 @@ export function buildNextKothEmbed(occurrence, now, context) {
     const { icons } = context;
     return new EmbedBuilder()
         .setColor(KOTH_EMBED_COLORS.info)
-        .setTitle(`${icons.get('swords')} Próximo KOTH: ${slot.name}`)
+        .setTitle(`${icons.get('swords')} Próximo ${slot.name}`)
         .setDescription(`El próximo KOTH de **Boutcraft** comienza ${toDiscordTimestamp(startsAt, 'R')}.`)
         .addFields({
         name: `${icons.get('clock')} Hora de inicio`,

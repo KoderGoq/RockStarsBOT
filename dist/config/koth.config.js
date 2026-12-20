@@ -9,18 +9,18 @@ import { z } from 'zod';
  * El orden de `slots` es el orden en que se muestran en `/koth horarios`.
  */
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
-/** Todos los días menos el sábado (6): ese día solo se celebra el KOTH de las 02:00. */
-const ALL_BUT_SATURDAY = [1, 2, 3, 4, 5, 7];
+/** Todos los días menos el jueves (4): ese día no se celebra el Coliseo. */
+const ALL_BUT_THURSDAY = [1, 2, 3, 5, 6, 7];
 const rawKothConfig = {
     /**
      * `days` usa el día natural del inicio del KOTH en la zona oficial (1 = lunes … 7 = domingo).
-     * El KOTH de las 02:00 se cuenta en el día en que ocurre: el de la madrugada del sábado es
-     * del sábado, y el de la madrugada del domingo es del domingo.
+     *
+     * Los `id` son estables a propósito: forman parte de las claves guardadas en SQLite para no
+     * repetir avisos. No los renombres aunque cambie el nombre o la hora del KOTH.
      */
     slots: [
-        { id: 'koth-1', name: 'KOTH 1', hour: 17, minute: 0, days: ALL_BUT_SATURDAY },
-        { id: 'koth-2', name: 'KOTH 2', hour: 22, minute: 0, days: ALL_BUT_SATURDAY },
-        { id: 'koth-3', name: 'KOTH 3', hour: 2, minute: 0, days: EVERY_DAY },
+        { id: 'koth-1', name: 'KOTH Templo', hour: 19, minute: 0, days: EVERY_DAY },
+        { id: 'koth-2', name: 'KOTH Coliseo', hour: 22, minute: 0, days: ALL_BUT_THURSDAY },
     ],
     /** Avisos previos al inicio de cada KOTH, en minutos. */
     reminderOffsetsMinutes: [60, 30, 10],
