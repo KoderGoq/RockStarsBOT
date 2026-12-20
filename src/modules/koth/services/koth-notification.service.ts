@@ -1,4 +1,4 @@
-import type { BaseMessageOptions, Client, SendableChannels } from 'discord.js';
+import type { Client, MessageCreateOptions, SendableChannels } from 'discord.js';
 import type { AnnouncementResult, KothAnnouncer } from '../domain/koth.ports.js';
 import type { KothReminder } from '../domain/koth.types.js';
 import { buildReminderMessage, type MessageContext } from '../templates/koth-messages.js';
@@ -23,7 +23,7 @@ export class DiscordKothAnnouncer implements KothAnnouncer {
   }
 
   /** Publica un mensaje arbitrario en el canal de avisos (también lo usa `/koth prueba`). */
-  async publish(message: BaseMessageOptions): Promise<AnnouncementResult> {
+  async publish(message: MessageCreateOptions): Promise<AnnouncementResult> {
     const channel = await this.resolveChannel();
     // Por defecto no se menciona a nadie; el propio mensaje puede declarar excepciones.
     const sent = await channel.send({ allowedMentions: { parse: [] }, ...message });

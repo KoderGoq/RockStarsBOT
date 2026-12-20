@@ -1,4 +1,6 @@
+import { MessageFlags } from 'discord.js';
 import { describe, expect, it } from 'vitest';
+import { KOTH_EMBED_COLORS } from '../../src/modules/koth/domain/koth.constants.js';
 import {
   buildNoPermissionMessage,
   buildReminderMessage,
@@ -20,101 +22,158 @@ const contextWithoutMentions: MessageContext = { ...context, mentionEveryone: fa
 const UNICODE_EMOJI = /\p{Extended_Pictographic}/u;
 const occurrence = timeService.getNextOccurrence(madrid('2026-11-09T12:00'));
 const startUnix = Math.floor(occurrence.startsAt.toSeconds());
+const reminders = timeService.getReminders(occurrence);
+const [reminder60] = reminders;
 
-describe('Templates de mensajes KOTH', () => {
-  it('el aviso usa el timestamp del inicio del KOTH, no del envío', () => {
-    const [reminder] = timeService.getReminders(occurrence);
-    const { content } = buildReminderMessage(reminder!, context);
+interface SerializedMessage {
+  flags: number;
+  components: { accent_color?: number; components: { content?: string }[] }[];
+  allowedMentions?: unknown;
+}
 
-    expect(content).toContain(`<t:${startUnix}:F>`);
-    expect(content).toContain(`<t:${startUnix}:R>`);
-    expect(content).not.toContain(`<t:${Math.floor(reminder!.firesAt.toSeconds())}`);
+/** El mensaje tal y como se envía a Discord. */
+function serialize(message: unknown): SerializedMessage {
+  return JSON.parse(JSON.stringify(message)) as SerializedMessage;
+}
+
+/** Todo el texto del aviso, bloque a bloque. */
+function textOf(message: unknown): string {
+  const [container] = serialize(message).components;
+  return (container?.components ?? [])
+    .map((component) => component.content)
+    .filter((content): content is string => content !== undefined)
+    .join('\n');
+}
+
+describe('avisos automáticos del canal', () => {
+  it('usan la misma tarjeta que los paneles (formato de componentes de Discord)', () => {
+    const message = serialize(buildReminderMessage(reminder60!, context));
+
+    expect(message.flags & MessageFlags.IsComponentsV2).toBe(MessageFlags.IsComponentsV2);
+    expect(message.components).toHaveLength(1);
   });
 
-  it('el aviso incluye nombre del evento, hora oficial e IP', () => {
-    const [reminder] = timeService.getReminders(occurrence);
-    const { content } = buildReminderMessage(reminder!, context);
+  it('la barra lateral cambia de color según la urgencia: amarillo, naranja y rojo', () => {
+    const colors = reminders.map(
+      (reminder) => serialize(buildReminderMessage(reminder, context)).components[0]?.accent_color,
+    );
 
-    expect(content).toContain('KOTH 1');
-    expect(content).toContain('17:00');
-    expect(content).toContain('`boutcraft.xyz`');
+    expect(colors).toEqual([
+      KOTH_EMBED_COLORS.reminder60,
+      KOTH_EMBED_COLORS.reminder30,
+      KOTH_EMBED_COLORS.reminder10,
+    ]);
   });
 
-  it('el aviso termina con @everyone y @here y permite notificarlos', () => {
-    for (const reminder of timeService.getReminders(occurrence)) {
+  it('muestran el KOTH en grande con la etiqueta de cuánto falta', () => {
+    const texts = reminders.map((reminder) => textOf(buildReminderMessage(reminder, context)));
+
+    expect(texts[0]).toContain('AVISO DE KOTH · FALTA 1 HORA');
+    expect(texts[1]).toContain('AVISO DE KOTH · FALTAN 30 MINUTOS');
+    expect(texts[2]).toContain('AVISO DE KOTH · FALTAN 10 MINUTOS');
+    for (const text of texts) expect(text).toMatch(/^# .+ KOTH 1$/m);
+  });
+
+  it('conservan los textos personalizados de cada aviso', () => {
+    const texts = reminders.map((reminder) => textOf(buildReminderMessage(reminder, context)));
+
+    expect(texts[0]).toContain('Vayanse Conectado malditos lambe wesos.');
+    expect(texts[1]).toContain('Vengan a darle yupi a la negra de Staylux');
+    expect(texts[2]).toContain('¡Última llamada!');
+    expect(new Set(texts).size).toBe(3);
+  });
+
+  it('usan el timestamp del inicio del KOTH, no del envío', () => {
+    const text = textOf(buildReminderMessage(reminder60!, context));
+
+    expect(text).toContain(`<t:${startUnix}:F>`);
+    expect(text).toContain(`<t:${startUnix}:R>`);
+    expect(text).toContain(`<t:${startUnix}:t>`);
+    expect(text).not.toContain(`<t:${Math.floor(reminder60!.firesAt.toSeconds())}`);
+  });
+
+  it('incluyen la hora oficial de España y la IP', () => {
+    const text = textOf(buildReminderMessage(reminder60!, context));
+
+    expect(text).toContain('**17:00** en España');
+    expect(text).toContain('`boutcraft.xyz`');
+  });
+
+  it('invitan a suscribirse a los MD si hay canal de suscripción', () => {
+    const withChannel = createMessageContext({
+      icons,
+      subscriptionChannelId: '1578884888533274764',
+    });
+
+    expect(textOf(buildReminderMessage(reminder60!, withChannel))).toContain(
+      'Suscríbete en <#1578884888533274764>',
+    );
+    expect(textOf(buildReminderMessage(reminder60!, contextWithoutMentions))).toContain(
+      '/koth horarios',
+    );
+  });
+
+  it('con mentionEveryone terminan con @everyone y @here y permiten notificarlos', () => {
+    for (const reminder of reminders) {
       const message = buildReminderMessage(reminder, context);
 
-      expect(message.content?.endsWith('\n\n@everyone @here')).toBe(true);
+      expect(textOf(message).endsWith('@everyone @here')).toBe(true);
       expect(message.allowedMentions).toEqual({ parse: ['everyone'] });
     }
   });
 
-  it('sin mentionEveryone el aviso no menciona a nadie ni declara menciones permitidas', () => {
-    const [reminder] = timeService.getReminders(occurrence);
-    const message = buildReminderMessage(reminder!, contextWithoutMentions);
+  it('sin mentionEveryone no mencionan a nadie', () => {
+    const message = buildReminderMessage(reminder60!, contextWithoutMentions);
 
-    expect(message.content).not.toContain('@everyone');
-    expect(message.content).not.toContain('@here');
-    expect(message.allowedMentions).toBeUndefined();
+    expect(textOf(message)).not.toMatch(/@everyone|@here/);
+    expect(message.allowedMentions).toEqual({ parse: [] });
+  });
+});
+
+describe('mensaje de prueba', () => {
+  it('se identifica como prueba y conserva el aspecto del aviso real', () => {
+    const real = serialize(buildReminderMessage(reminder60!, contextWithoutMentions));
+    const test = serialize(buildTestReminderMessage(reminder60!, contextWithoutMentions));
+    const text = textOf(test);
+
+    expect(text).toContain('MENSAJE DE PRUEBA');
+    expect(text).toContain('FALTA 1 HORA');
+    expect(text).toContain(`<t:${startUnix}:R>`);
+    expect(test.components[0]?.accent_color).toBe(real.components[0]?.accent_color);
   });
 
-  it('el mensaje de prueba se identifica como tal y conserva el formato del aviso real', () => {
-    const [reminder] = timeService.getReminders(occurrence);
-    const { content } = buildTestReminderMessage(reminder!, context);
+  it('muestra las menciones como código y no notifica a nadie', () => {
+    const message = buildTestReminderMessage(reminder60!, context);
 
-    expect(content).toContain('MENSAJE DE PRUEBA');
-    expect(content).toContain('¡KOTH 1 en Boutcraft dentro de 1 hora!');
-    expect(content).toContain(`<t:${startUnix}:F>`);
-    expect(content).toContain(`<t:${startUnix}:R>`);
+    expect(textOf(message)).toContain('`@everyone @here`');
+    expect(textOf(message)).not.toMatch(/(^|[^`])@everyone/);
+    expect(message.allowedMentions).toEqual({ parse: [] });
+  });
+});
+
+describe('iconos de Lucide en los avisos', () => {
+  it('cada antelación tiene su icono en la etiqueta', () => {
+    const [first, second, third] = reminders.map((reminder) =>
+      textOf(buildReminderMessage(reminder, context)),
+    );
+
+    expect(first).toContain(`-# ${icons.get('swords')} AVISO DE KOTH`);
+    expect(second).toContain(`-# ${icons.get('shield')} AVISO DE KOTH`);
+    expect(third).toContain(`-# ${icons.get('flame')} AVISO DE KOTH`);
+    expect(icons.get('swords')).toMatch(/^<:lc_swords:\d+>$/);
   });
 
-  it('el mensaje de prueba muestra las menciones como código y no notifica a nadie', () => {
-    const [reminder] = timeService.getReminders(occurrence);
-    const message = buildTestReminderMessage(reminder!, context);
+  it('ningún aviso ni respuesta contiene emojis Unicode cuando los iconos están cargados', () => {
+    const texts = [
+      ...reminders.map((reminder) => JSON.stringify(buildReminderMessage(reminder, context))),
+      JSON.stringify(buildReminderMessage(reminder60!, contextWithoutMentions)),
+      JSON.stringify(buildTestReminderMessage(reminder60!, context)),
+      buildNoPermissionMessage(icons),
+      buildReminderNotConfiguredMessage(45, icons),
+      buildTestFailedMessage('123', 'Missing Access', icons),
+      buildTestPublishedMessage(60, '123', icons),
+    ];
 
-    expect(message.content).toContain('`@everyone @here`');
-    expect(message.content).not.toMatch(/(^|[^`])@everyone/);
-    expect(message.allowedMentions).toBeUndefined();
-  });
-
-  it('el texto varía según el tiempo restante', () => {
-    const contents = timeService
-      .getReminders(occurrence)
-      .map((reminder) => buildReminderMessage(reminder, context).content);
-
-    expect(new Set(contents).size).toBe(3);
-    expect(contents[0]).toContain('1 hora');
-    expect(contents[1]).toContain('30 minutos');
-    expect(contents[2]).toContain('10 minutos');
-  });
-
-  describe('iconos de Lucide', () => {
-    it('los avisos usan el emoji personalizado de cada antelación', () => {
-      const [first, second, third] = timeService
-        .getReminders(occurrence)
-        .map((reminder) => buildReminderMessage(reminder, context).content);
-
-      expect(first).toContain(`${icons.get('swords')} **¡KOTH 1 en Boutcraft dentro de 1 hora!**`);
-      expect(second).toContain(`${icons.get('shield')} **¡KOTH 1`);
-      expect(third).toContain(`${icons.get('flame')} **¡KOTH 1`);
-      expect(icons.get('swords')).toMatch(/^<:lc_swords:\d+>$/);
-    });
-
-    it('ningún mensaje ni embed contiene emojis Unicode cuando los iconos están cargados', () => {
-      const [reminder] = timeService.getReminders(occurrence);
-      const texts = [
-        buildReminderMessage(reminder!, context).content,
-        buildReminderMessage(reminder!, contextWithoutMentions).content,
-        buildTestReminderMessage(reminder!, context).content,
-        buildNoPermissionMessage(icons),
-        buildReminderNotConfiguredMessage(45, icons),
-        buildTestFailedMessage('123', 'Missing Access', icons),
-        buildTestPublishedMessage(60, '123', icons),
-      ];
-
-      for (const text of texts) {
-        expect(text).not.toMatch(UNICODE_EMOJI);
-      }
-    });
+    for (const text of texts) expect(text).not.toMatch(UNICODE_EMOJI);
   });
 });

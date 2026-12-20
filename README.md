@@ -287,17 +287,25 @@ Los avisos se calculan restando **duraciones absolutas**: "60 minutos antes" son
 
 ### Formato de los mensajes
 
-Ejemplo de aviso publicado en el canal:
+Los avisos del canal y los paneles de `/koth horarios` y `/koth siguiente` usan el **formato de componentes de Discord**: una tarjeta con barra de color lateral, títulos y líneas divisorias (todos comparten [`panel-builder.ts`](src/modules/koth/templates/panel-builder.ts)). La barra de los avisos cambia con la urgencia: **amarilla** a 1 hora, **naranja** a 30 minutos y **roja** a 10 minutos.
+
+Ejemplo de aviso publicado en el canal (los `#` son títulos y las líneas, separadores):
 
 ```
-⚔️ **¡KOTH Templo en Boutcraft dentro de 1 hora!**
-Prepara tu kit y reúne a tu equipo: la colina se disputa muy pronto.
-
-📅 **Fecha:** <t:1794240000:F>
-⏳ **Comienza:** <t:1794240000:R>
-🕐 **Hora oficial (España):** 19:00
-🌐 **IP:** `boutcraft.xyz`
+-# ⚔️ AVISO DE KOTH · FALTA 1 HORA
+# 🏛️ KOTH Templo
+### ¡En Boutcraft dentro de 1 hora!
+(texto personalizado del aviso)
+──────────────────────────────
+⏳ Empieza <t:…:R>
+🕐 19:00 en España · <t:…:t> en tu hora
+📅 <t:…:F>
+🌐 IP `boutcraft.xyz`
+──────────────────────────────
+-# 🔔 ¿Quieres estos avisos por MD? Suscríbete en #comandos
 ```
+
+Los textos de cada aviso se cambian en [`koth-messages.ts`](src/modules/koth/templates/koth-messages.ts) (`REMINDER_TEMPLATES`). Los MD a los suscriptores siguen siendo texto normal, para que la notificación del móvil muestre el mensaje.
 
 El timestamp representa el **inicio exacto del KOTH**, no el momento del envío. Discord lo muestra en la zona horaria de cada usuario y mantiene la cuenta atrás actualizada.
 

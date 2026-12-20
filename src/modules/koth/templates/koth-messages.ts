@@ -1,14 +1,16 @@
-import type { BaseMessageOptions } from 'discord.js';
+import type { MessageCreateOptions } from 'discord.js';
 import type { IconName } from '../../../shared/icons/icon-catalog.js';
 import type { IconResolver } from '../../../shared/icons/icon-registry.js';
 import { toDiscordTimestamp } from '../../../shared/utils/discord-timestamp.js';
+import { KOTH_EMBED_COLORS } from '../domain/koth.constants.js';
 import type { KothReminder, ReminderOffsetMinutes } from '../domain/koth.types.js';
-import { formatLocalTime } from './koth-format.js';
+import { formatLocalTime, slotIcon } from './koth-format.js';
+import { buildPanelPayload } from './panel-builder.js';
 
 /**
  * Templates de los avisos del canal y de `/koth prueba`. Los paneles de `/koth horarios` y
  * `/koth siguiente` están en `koth-panels.ts`, y los mensajes privados y la suscripción en
- * `koth-dm-messages.ts`.
+ * `koth-dm-messages.ts`. Avisos y paneles comparten la misma tarjeta (`panel-builder.ts`).
  *
  * Los iconos son iconos de Lucide (ver `shared/icons/icon-catalog.ts`) y se
  * obtienen siempre a través de `context.icons`, nunca como emojis literales.
@@ -27,9 +29,15 @@ export interface MessageContext {
 }
 
 interface ReminderTemplate {
+  /** Icono de la etiqueta superior del aviso. */
   readonly icon: IconName;
-  readonly headline: (eventName: string) => string;
+  /** Etiqueta pequeña sobre el nombre del KOTH, p. ej. "FALTA 1 HORA". */
+  readonly label: string;
+  /** Frase destacada bajo el nombre del KOTH. */
+  readonly headline: string;
   readonly callToAction: string;
+  /** Color de la barra lateral: más cálido cuanto más cerca está el KOTH. */
+  readonly color: number;
 }
 
 /**
@@ -39,18 +47,24 @@ interface ReminderTemplate {
 const REMINDER_TEMPLATES: Record<ReminderOffsetMinutes, ReminderTemplate> = {
   60: {
     icon: 'swords',
-    headline: (eventName) => `**¡${eventName} en Boutcraft dentro de 1 hora!**`,
+    label: 'FALTA 1 HORA',
+    headline: '¡En Boutcraft dentro de 1 hora!',
     callToAction: 'Vayanse Conectado malditos lambe wesos.',
+    color: KOTH_EMBED_COLORS.reminder60,
   },
   30: {
     icon: 'shield',
-    headline: (eventName) => `**¡${eventName} en Boutcraft dentro de 30 minutos!**`,
+    label: 'FALTAN 30 MINUTOS',
+    headline: '¡En Boutcraft dentro de 30 minutos!',
     callToAction: 'Vengan a darle yupi a la negra de Staylux',
+    color: KOTH_EMBED_COLORS.reminder30,
   },
   10: {
     icon: 'flame',
-    headline: (eventName) => `**¡${eventName} en Boutcraft empieza en 10 minutos!**`,
+    label: 'FALTAN 10 MINUTOS',
+    headline: '¡Empieza en 10 minutos!',
     callToAction: '¡Última llamada! Conectense malditos vecenos y marroquies de kagada.',
+    color: KOTH_EMBED_COLORS.reminder10,
   },
 };
 
@@ -60,59 +74,75 @@ const EVERYONE_MENTIONS = '@everyone @here';
 export function buildReminderMessage(
   reminder: KothReminder,
   context: MessageContext,
-): BaseMessageOptions {
-  const body = buildReminderBody(reminder, context);
+): MessageCreateOptions {
+  const { color } = REMINDER_TEMPLATES[reminder.offsetMinutes];
+  const blocks = buildReminderBlocks(reminder, context);
 
   if (!context.mentionEveryone) {
-    return { content: body };
+    return { ...buildPanelPayload(color, blocks), allowedMentions: { parse: [] } };
   }
 
   return {
-    content: `${body}\n\n${EVERYONE_MENTIONS}`,
+    ...buildPanelPayload(color, [...blocks, EVERYONE_MENTIONS]),
     // Solo se permite notificar a @everyone/@here; cualquier otra mención sigue bloqueada.
     allowedMentions: { parse: ['everyone'] },
   };
 }
 
 /**
- * Igual que un aviso real, pero con un encabezado que lo identifica como prueba.
+ * Igual que un aviso real, pero con una etiqueta que lo identifica como prueba.
  * Las menciones se muestran como texto (en código) y NO notifican a nadie.
  */
 export function buildTestReminderMessage(
   reminder: KothReminder,
   context: MessageContext,
-): BaseMessageOptions {
+): MessageCreateOptions {
   const { icons } = context;
-  const lines = [
-    `${icons.get('flask-conical')} **MENSAJE DE PRUEBA** — así se verá un aviso real (no es un evento)`,
-    '',
-    buildReminderBody(reminder, context),
-  ];
+  const { color } = REMINDER_TEMPLATES[reminder.offsetMinutes];
+  const [hero = '', ...rest] = buildReminderBlocks(reminder, context);
 
+  const blocks = [
+    `-# ${icons.get('flask-conical')} MENSAJE DE PRUEBA — así se verá un aviso real (no es un evento)\n${hero}`,
+    ...rest,
+  ];
   if (context.mentionEveryone) {
-    lines.push(
-      '',
-      `${icons.get('bell')} En un aviso real, aquí se mencionaría a todos: \`${EVERYONE_MENTIONS}\``,
+    blocks.push(
+      `-# ${icons.get('bell')} En un aviso real, aquí se mencionaría a todos: \`${EVERYONE_MENTIONS}\``,
     );
   }
 
-  return { content: lines.join('\n') };
+  return { ...buildPanelPayload(color, blocks), allowedMentions: { parse: [] } };
 }
 
-function buildReminderBody(reminder: KothReminder, context: MessageContext): string {
+/**
+ * Bloques del aviso: cabecera con el KOTH en grande, datos del evento y un pie que invita a
+ * suscribirse a los MD (o a ver la semana completa si no hay canal de suscripción).
+ */
+function buildReminderBlocks(reminder: KothReminder, context: MessageContext): string[] {
   const { icons } = context;
   const template = REMINDER_TEMPLATES[reminder.offsetMinutes];
   const { startsAt, slot } = reminder.occurrence;
 
-  return [
-    `${icons.get(template.icon)} ${template.headline(slot.name)}`,
+  const hero = [
+    `-# ${icons.get(template.icon)} AVISO DE KOTH · ${template.label}`,
+    `# ${icons.get(slotIcon(slot))} ${slot.name}`,
+    `### ${template.headline}`,
     template.callToAction,
-    '',
-    `${icons.get('calendar')} **Fecha:** ${toDiscordTimestamp(startsAt, 'F')}`,
-    `${icons.get('hourglass')} **Comienza:** ${toDiscordTimestamp(startsAt, 'R')}`,
-    `${icons.get('clock')} **Hora oficial (España):** ${formatLocalTime(startsAt)}`,
-    `${icons.get('globe')} **IP:** \`${context.serverIp}\``,
   ].join('\n');
+
+  const details = [
+    `${icons.get('hourglass')} **Empieza** ${toDiscordTimestamp(startsAt, 'R')}`,
+    `${icons.get('clock')} **${formatLocalTime(startsAt)}** en España · ${toDiscordTimestamp(startsAt, 't')} en tu hora`,
+    `${icons.get('calendar')} ${toDiscordTimestamp(startsAt, 'F')}`,
+    `${icons.get('globe')} IP \`${context.serverIp}\``,
+  ].join('\n');
+
+  const footer =
+    context.subscriptionChannelId === null
+      ? `-# ${icons.get('calendar-days')} Usa \`/koth horarios\` para ver toda la semana`
+      : `-# ${icons.get('bell')} ¿Quieres estos avisos por MD? Suscríbete en <#${context.subscriptionChannelId}>`;
+
+  return [hero, details, footer];
 }
 
 /** Respuestas de `/koth prueba`. */

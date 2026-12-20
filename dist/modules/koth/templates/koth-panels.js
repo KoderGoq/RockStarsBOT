@@ -1,8 +1,8 @@
-import { ContainerBuilder, MessageFlags, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder, } from 'discord.js';
 import { toDiscordTimestamp } from '../../../shared/utils/discord-timestamp.js';
 import { formatRemainingTime } from '../../../shared/utils/time.js';
 import { ALL_WEEKDAYS, KOTH_EMBED_COLORS } from '../domain/koth.constants.js';
 import { describeDays, formatLocalTime, formatReminderOffsets, formatSlotTime, shortSlotName, slotIcon, WEEKDAY_SHORT_NAMES, } from './koth-format.js';
+import { buildPanelPayload } from './panel-builder.js';
 /**
  * Paneles de `/koth horarios` y `/koth siguiente`, con el formato de componentes de Discord
  * (títulos grandes, separadores y barra de color lateral) en lugar de los embeds clásicos.
@@ -54,20 +54,9 @@ export function buildNextKothPanel(occurrence, now, context) {
     const footer = `-# ${icons.get('calendar-days')} Usa \`/koth horarios\` para ver toda la semana`;
     return buildPanel(KOTH_EMBED_COLORS.next, [hero, details, footer]);
 }
-/** Tarjeta con barra de color y una línea divisoria entre cada bloque de texto. */
+/** Respuesta a un comando: la tarjeta común, sin mencionar a nadie. */
 function buildPanel(accentColor, blocks) {
-    const container = new ContainerBuilder().setAccentColor(accentColor);
-    blocks.forEach((block, index) => {
-        if (index > 0) {
-            container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
-        }
-        container.addTextDisplayComponents(new TextDisplayBuilder().setContent(block));
-    });
-    return {
-        components: [container],
-        flags: MessageFlags.IsComponentsV2,
-        allowedMentions: { parse: [] },
-    };
+    return { ...buildPanelPayload(accentColor, blocks), allowedMentions: { parse: [] } };
 }
 /**
  * Tabla de lunes a domingo, como el cartel del servidor. Va en un bloque de código para que
