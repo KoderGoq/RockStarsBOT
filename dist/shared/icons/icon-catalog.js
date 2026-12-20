@@ -10,6 +10,7 @@
  */
 export const ICON_CATALOG = {
     swords: { color: '#ED4245', fallback: '⚔️' },
+    landmark: { color: '#F0B232', fallback: '🏛️' },
     shield: { color: '#5865F2', fallback: '🛡️' },
     flame: { color: '#F26522', fallback: '🔥' },
     calendar: { color: '#5865F2', fallback: '📅' },

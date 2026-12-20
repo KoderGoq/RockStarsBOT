@@ -1,8 +1,5 @@
-import { EmbedBuilder } from 'discord.js';
 import { toDiscordTimestamp } from '../../../shared/utils/discord-timestamp.js';
-import { joinWithAnd } from '../../../shared/utils/text.js';
-import { formatHourMinute, formatMinutes, formatRemainingTime, } from '../../../shared/utils/time.js';
-import { ALL_WEEKDAYS, KOTH_EMBED_COLORS } from '../domain/koth.constants.js';
+import { formatLocalTime } from './koth-format.js';
 /**
  * Un template por cada antelación. El tipo `Record` obliga a crear el template
  * de cualquier nueva antelación que se añada a `ReminderOffsetMinutes`.
@@ -67,58 +64,6 @@ function buildReminderBody(reminder, context) {
         `${icons.get('globe')} **IP:** \`${context.serverIp}\``,
     ].join('\n');
 }
-/** Respuesta de `/koth siguiente`. */
-export function buildNextKothEmbed(occurrence, now, context) {
-    const { startsAt, slot } = occurrence;
-    const { icons } = context;
-    return new EmbedBuilder()
-        .setColor(KOTH_EMBED_COLORS.info)
-        .setTitle(`${icons.get('swords')} Próximo ${slot.name}`)
-        .setDescription(`El próximo KOTH de **Boutcraft** comienza ${toDiscordTimestamp(startsAt, 'R')}.`)
-        .addFields({
-        name: `${icons.get('clock')} Hora de inicio`,
-        value: `**${formatLocalTime(startsAt)}** (España)\n${toDiscordTimestamp(startsAt, 't')} en tu hora local`,
-        inline: true,
-    }, {
-        name: `${icons.get('calendar')} Fecha`,
-        value: toDiscordTimestamp(startsAt, 'D'),
-        inline: true,
-    }, {
-        name: `${icons.get('hourglass')} Tiempo restante`,
-        value: `${formatRemainingTime(now, startsAt)}\n(${toDiscordTimestamp(startsAt, 'R')})`,
-        inline: true,
-    }, {
-        name: `${icons.get('calendar-days')} Fecha y hora completa`,
-        value: toDiscordTimestamp(startsAt, 'F'),
-    }, {
-        name: `${icons.get('globe')} IP del servidor`,
-        value: `\`${context.serverIp}\``,
-    })
-        .setFooter({ text: `Horario oficial: ${context.timezone}` })
-        .setTimestamp(startsAt.toJSDate());
-}
-/** Respuesta de `/koth horarios`. */
-export function buildScheduleEmbed(nextOccurrencePerSlot, reminderOffsetsMinutes, context) {
-    const { icons } = context;
-    return new EmbedBuilder()
-        .setColor(KOTH_EMBED_COLORS.info)
-        .setTitle(`${icons.get('calendar')} Horarios oficiales de KOTH · Boutcraft`)
-        .setDescription([
-        'Horarios oficiales de los KOTH (hora de España). Cada KOTH indica los días en que se celebra.',
-        `${icons.get('bell')} Avisos automáticos ${formatReminderOffsets(reminderOffsetsMinutes)} antes de cada evento.`,
-    ].join('\n'))
-        .addFields(...nextOccurrencePerSlot.map((occurrence) => ({
-        name: `${icons.get('swords')} ${occurrence.slot.name}`,
-        value: [
-            `${icons.get('clock')} **${formatSlotTime(occurrence.slot)}** (España)`,
-            `${icons.get('calendar')} ${describeDays(occurrence.slot.days)}`,
-            `${icons.get('earth')} Tu hora: ${toDiscordTimestamp(occurrence.startsAt, 't')}`,
-            `${icons.get('hourglass')} Próximo: ${toDiscordTimestamp(occurrence.startsAt, 'R')}`,
-        ].join('\n'),
-        inline: true,
-    })), { name: `${icons.get('globe')} IP del servidor`, value: `\`${context.serverIp}\`` })
-        .setFooter({ text: `Zona horaria oficial: ${context.timezone}` });
-}
 /** Respuestas de `/koth prueba`. */
 export function buildNoPermissionMessage(icons) {
     return `${icons.get('ban')} Solo quien tenga el permiso **Gestionar servidor** puede usar este comando.`;
@@ -132,34 +77,5 @@ export function buildTestFailedMessage(channelId, reason, icons) {
 }
 export function buildTestPublishedMessage(offsetMinutes, channelId, icons) {
     return `${icons.get('circle-check')} Mensaje de prueba (aviso de ${offsetMinutes} min) publicado en <#${channelId}>.`;
-}
-function formatLocalTime(date) {
-    return date.toFormat('HH:mm');
-}
-function formatSlotTime(slot) {
-    return formatHourMinute(slot.hour, slot.minute);
-}
-/** [60, 30, 10] → "1 h, 30 min y 10 min" */
-function formatReminderOffsets(offsets) {
-    return joinWithAnd([...offsets].sort((a, b) => b - a).map(formatMinutes));
-}
-const WEEKDAY_NAMES = {
-    1: 'lunes',
-    2: 'martes',
-    3: 'miércoles',
-    4: 'jueves',
-    5: 'viernes',
-    6: 'sábado',
-    7: 'domingo',
-};
-/** Todos → "Todos los días" · casi todos → "Todos los días excepto sábado" · pocos → "lunes y jueves". */
-function describeDays(days) {
-    const missing = ALL_WEEKDAYS.filter((day) => !days.includes(day));
-    if (missing.length === 0)
-        return 'Todos los días';
-    if (missing.length <= 3) {
-        return `Todos los días excepto ${joinWithAnd(missing.map((day) => WEEKDAY_NAMES[day]))}`;
-    }
-    return joinWithAnd(ALL_WEEKDAYS.filter((day) => days.includes(day)).map((day) => WEEKDAY_NAMES[day]));
 }
 //# sourceMappingURL=koth-messages.js.map

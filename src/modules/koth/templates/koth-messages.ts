@@ -1,27 +1,14 @@
-import { type BaseMessageOptions, EmbedBuilder } from 'discord.js';
-import type { DateTime } from 'luxon';
+import type { BaseMessageOptions } from 'discord.js';
 import type { IconName } from '../../../shared/icons/icon-catalog.js';
 import type { IconResolver } from '../../../shared/icons/icon-registry.js';
 import { toDiscordTimestamp } from '../../../shared/utils/discord-timestamp.js';
-import { joinWithAnd } from '../../../shared/utils/text.js';
-import {
-  formatHourMinute,
-  formatMinutes,
-  formatRemainingTime,
-} from '../../../shared/utils/time.js';
-import { ALL_WEEKDAYS, KOTH_EMBED_COLORS } from '../domain/koth.constants.js';
-import type {
-  KothOccurrence,
-  KothReminder,
-  KothSlot,
-  ReminderOffsetMinutes,
-  Weekday,
-} from '../domain/koth.types.js';
+import type { KothReminder, ReminderOffsetMinutes } from '../domain/koth.types.js';
+import { formatLocalTime } from './koth-format.js';
 
 /**
- * Templates de los avisos del canal y de los comandos informativos del módulo KOTH.
- * Los mensajes privados y los comandos de suscripción están en `koth-dm-messages.ts`.
- * Para cambiar textos, iconos o colores, edita estos dos archivos.
+ * Templates de los avisos del canal y de `/koth prueba`. Los paneles de `/koth horarios` y
+ * `/koth siguiente` están en `koth-panels.ts`, y los mensajes privados y la suscripción en
+ * `koth-dm-messages.ts`.
  *
  * Los iconos son iconos de Lucide (ver `shared/icons/icon-catalog.ts`) y se
  * obtienen siempre a través de `context.icons`, nunca como emojis literales.
@@ -128,83 +115,6 @@ function buildReminderBody(reminder: KothReminder, context: MessageContext): str
   ].join('\n');
 }
 
-/** Respuesta de `/koth siguiente`. */
-export function buildNextKothEmbed(
-  occurrence: KothOccurrence,
-  now: DateTime,
-  context: MessageContext,
-): EmbedBuilder {
-  const { startsAt, slot } = occurrence;
-  const { icons } = context;
-
-  return new EmbedBuilder()
-    .setColor(KOTH_EMBED_COLORS.info)
-    .setTitle(`${icons.get('swords')} Próximo ${slot.name}`)
-    .setDescription(
-      `El próximo KOTH de **Boutcraft** comienza ${toDiscordTimestamp(startsAt, 'R')}.`,
-    )
-    .addFields(
-      {
-        name: `${icons.get('clock')} Hora de inicio`,
-        value: `**${formatLocalTime(startsAt)}** (España)\n${toDiscordTimestamp(startsAt, 't')} en tu hora local`,
-        inline: true,
-      },
-      {
-        name: `${icons.get('calendar')} Fecha`,
-        value: toDiscordTimestamp(startsAt, 'D'),
-        inline: true,
-      },
-      {
-        name: `${icons.get('hourglass')} Tiempo restante`,
-        value: `${formatRemainingTime(now, startsAt)}\n(${toDiscordTimestamp(startsAt, 'R')})`,
-        inline: true,
-      },
-      {
-        name: `${icons.get('calendar-days')} Fecha y hora completa`,
-        value: toDiscordTimestamp(startsAt, 'F'),
-      },
-      {
-        name: `${icons.get('globe')} IP del servidor`,
-        value: `\`${context.serverIp}\``,
-      },
-    )
-    .setFooter({ text: `Horario oficial: ${context.timezone}` })
-    .setTimestamp(startsAt.toJSDate());
-}
-
-/** Respuesta de `/koth horarios`. */
-export function buildScheduleEmbed(
-  nextOccurrencePerSlot: readonly KothOccurrence[],
-  reminderOffsetsMinutes: readonly ReminderOffsetMinutes[],
-  context: MessageContext,
-): EmbedBuilder {
-  const { icons } = context;
-
-  return new EmbedBuilder()
-    .setColor(KOTH_EMBED_COLORS.info)
-    .setTitle(`${icons.get('calendar')} Horarios oficiales de KOTH · Boutcraft`)
-    .setDescription(
-      [
-        'Horarios oficiales de los KOTH (hora de España). Cada KOTH indica los días en que se celebra.',
-        `${icons.get('bell')} Avisos automáticos ${formatReminderOffsets(reminderOffsetsMinutes)} antes de cada evento.`,
-      ].join('\n'),
-    )
-    .addFields(
-      ...nextOccurrencePerSlot.map((occurrence) => ({
-        name: `${icons.get('swords')} ${occurrence.slot.name}`,
-        value: [
-          `${icons.get('clock')} **${formatSlotTime(occurrence.slot)}** (España)`,
-          `${icons.get('calendar')} ${describeDays(occurrence.slot.days)}`,
-          `${icons.get('earth')} Tu hora: ${toDiscordTimestamp(occurrence.startsAt, 't')}`,
-          `${icons.get('hourglass')} Próximo: ${toDiscordTimestamp(occurrence.startsAt, 'R')}`,
-        ].join('\n'),
-        inline: true,
-      })),
-      { name: `${icons.get('globe')} IP del servidor`, value: `\`${context.serverIp}\`` },
-    )
-    .setFooter({ text: `Zona horaria oficial: ${context.timezone}` });
-}
-
 /** Respuestas de `/koth prueba`. */
 
 export function buildNoPermissionMessage(icons: IconResolver): string {
@@ -235,39 +145,4 @@ export function buildTestPublishedMessage(
   icons: IconResolver,
 ): string {
   return `${icons.get('circle-check')} Mensaje de prueba (aviso de ${offsetMinutes} min) publicado en <#${channelId}>.`;
-}
-
-function formatLocalTime(date: DateTime): string {
-  return date.toFormat('HH:mm');
-}
-
-function formatSlotTime(slot: KothSlot): string {
-  return formatHourMinute(slot.hour, slot.minute);
-}
-
-/** [60, 30, 10] → "1 h, 30 min y 10 min" */
-function formatReminderOffsets(offsets: readonly ReminderOffsetMinutes[]): string {
-  return joinWithAnd([...offsets].sort((a, b) => b - a).map(formatMinutes));
-}
-
-const WEEKDAY_NAMES: Record<Weekday, string> = {
-  1: 'lunes',
-  2: 'martes',
-  3: 'miércoles',
-  4: 'jueves',
-  5: 'viernes',
-  6: 'sábado',
-  7: 'domingo',
-};
-
-/** Todos → "Todos los días" · casi todos → "Todos los días excepto sábado" · pocos → "lunes y jueves". */
-function describeDays(days: readonly Weekday[]): string {
-  const missing = ALL_WEEKDAYS.filter((day) => !days.includes(day));
-  if (missing.length === 0) return 'Todos los días';
-  if (missing.length <= 3) {
-    return `Todos los días excepto ${joinWithAnd(missing.map((day) => WEEKDAY_NAMES[day]))}`;
-  }
-  return joinWithAnd(
-    ALL_WEEKDAYS.filter((day) => days.includes(day)).map((day) => WEEKDAY_NAMES[day]),
-  );
 }

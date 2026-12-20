@@ -1,4 +1,4 @@
-import { buildNextKothEmbed } from '../templates/koth-messages.js';
+import { buildNextKothPanel } from '../templates/koth-panels.js';
 /** `/koth siguiente`: muestra el próximo KOTH. */
 export function createKothNextSubcommand(deps) {
     return {
@@ -7,7 +7,7 @@ export function createKothNextSubcommand(deps) {
         async execute(interaction) {
             const now = deps.clock.now();
             const next = deps.timeService.getNextOccurrence(now);
-            await interaction.reply({ embeds: [buildNextKothEmbed(next, now, deps.messageContext)] });
+            await interaction.reply(buildNextKothPanel(next, now, deps.messageContext));
         },
     };
 }

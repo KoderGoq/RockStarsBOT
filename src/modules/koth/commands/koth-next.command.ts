@@ -1,5 +1,5 @@
 import type { SlashSubcommand } from '../../../shared/types/command.js';
-import { buildNextKothEmbed } from '../templates/koth-messages.js';
+import { buildNextKothPanel } from '../templates/koth-panels.js';
 import type { KothCommandDependencies } from './koth-command.dependencies.js';
 
 /** `/koth siguiente`: muestra el próximo KOTH. */
@@ -10,7 +10,7 @@ export function createKothNextSubcommand(deps: KothCommandDependencies): SlashSu
     async execute(interaction) {
       const now = deps.clock.now();
       const next = deps.timeService.getNextOccurrence(now);
-      await interaction.reply({ embeds: [buildNextKothEmbed(next, now, deps.messageContext)] });
+      await interaction.reply(buildNextKothPanel(next, now, deps.messageContext));
     },
   };
 }

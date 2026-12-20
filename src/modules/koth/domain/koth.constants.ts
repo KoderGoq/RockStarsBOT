@@ -48,6 +48,10 @@ export type UndeliveredStatus =
 
 export const KOTH_EMBED_COLORS = {
   info: 0x5865f2,
+  /** Barra lateral del panel de `/koth horarios`. */
+  schedule: 0xe67e22,
+  /** Barra lateral del panel de `/koth siguiente`. */
+  next: 0xf0b232,
   reminder60: 0xf1c40f,
   reminder30: 0xe67e22,
   reminder10: 0xe74c3c,
