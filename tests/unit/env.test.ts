@@ -11,7 +11,7 @@ const validEnv = {
 describe('parseEnv', () => {
   it('aplica los valores por defecto', () => {
     expect(parseEnv(validEnv)).toMatchObject({
-      TIMEZONE: 'Europe/Madrid',
+      TIMEZONE: 'Etc/GMT-2',
       MINECRAFT_SERVER_IP: 'boutcraft.xyz',
       DATABASE_PATH: './data/boutcraft.sqlite',
       LOG_LEVEL: 'info',
@@ -53,7 +53,7 @@ describe('parseEnv', () => {
   });
 
   it('trata las variables vacías como ausentes', () => {
-    expect(parseEnv({ ...validEnv, TIMEZONE: '', LOG_LEVEL: '  ' }).TIMEZONE).toBe('Europe/Madrid');
+    expect(parseEnv({ ...validEnv, TIMEZONE: '', LOG_LEVEL: '  ' }).TIMEZONE).toBe('Etc/GMT-2');
   });
 
   it('rechaza una zona horaria que no sea IANA', () => {

@@ -66,7 +66,7 @@ describe('panel de /koth horarios', () => {
     const texts = textsOf(schedulePanelFor(timeService)).join('\n');
 
     for (const name of ['KOTH 1', 'KOTH 2', 'KOTH 3']) expect(texts).toContain(name);
-    expect(texts).toContain('**17:00** en España');
+    expect(texts).toContain('**17:00** hora del servidor');
     expect(texts).toContain('Todos los días excepto sábado');
     expect(texts).toContain(`<t:${Math.floor(first!.startsAt.toSeconds())}:R>`);
     expect(texts).toContain(`<t:${Math.floor(first!.startsAt.toSeconds())}:t>`);
@@ -146,10 +146,10 @@ describe('panel de /koth siguiente', () => {
     expect(hero).toContain('Faltaban 2 h 15 min');
   });
 
-  it('incluye la hora de España, la hora local, la fecha y la IP', () => {
+  it('incluye la hora del servidor, la hora local, la fecha y la IP', () => {
     const texts = textsOf(panel).join('\n');
 
-    expect(texts).toContain('**17:00** en España');
+    expect(texts).toContain('**17:00** hora del servidor');
     expect(texts).toContain(`<t:${startUnix}:t>`);
     expect(texts).toContain(`<t:${startUnix}:D>`);
     expect(texts).toContain('`boutcraft.xyz`');

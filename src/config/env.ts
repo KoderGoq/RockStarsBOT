@@ -27,7 +27,9 @@ const envSchema = z.object({
     .refine((zone) => IANAZone.isValidZone(zone), {
       message: 'TIMEZONE debe ser una zona horaria IANA válida (p. ej. Europe/Madrid)',
     })
-    .default('Europe/Madrid'),
+    // El servidor de Minecraft va en UTC+2 todo el año (no pasa al horario de invierno de
+    // España). En las zonas `Etc/GMT` el signo va al revés: `Etc/GMT-2` es UTC+2.
+    .default('Etc/GMT-2'),
   // No se llama SERVER_IP a propósito: muchos hosts reservan ese nombre y lo rellenan
   // con la IP interna del contenedor, que acabaría publicándose en los avisos.
   MINECRAFT_SERVER_IP: z.string().min(1).default('boutcraft.xyz'),

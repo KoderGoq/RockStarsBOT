@@ -5,7 +5,7 @@ import { z } from 'zod';
  *
  * ÚNICO lugar donde se definen los horarios. Las horas se expresan en la hora
  * local de la zona oficial (variable de entorno TIMEZONE, por defecto
- * Europe/Madrid), nunca como offsets UTC fijos.
+ * Etc/GMT-2, es decir, la hora UTC+2 del servidor de Minecraft).
  *
  * El orden de `slots` es el orden en que se muestran en `/koth horarios`.
  */

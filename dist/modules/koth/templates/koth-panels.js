@@ -18,16 +18,16 @@ export function buildSchedulePanel(data, context) {
     const { icons } = context;
     const header = [
         `# ${icons.get('calendar-days')} Horarios de KOTH`,
-        `-# Boutcraft · hora oficial de España (${context.timezone})`,
+        `-# Boutcraft · hora del servidor`,
     ].join('\n');
     const slotCards = data.nextOccurrencePerSlot.map(({ slot, startsAt }) => [
         `### ${icons.get(slotIcon(slot))} ${slot.name}`,
-        `${icons.get('clock')} **${formatSlotTime(slot)}** en España · ${toDiscordTimestamp(startsAt, 't')} en tu hora`,
+        `${icons.get('clock')} **${formatSlotTime(slot)}** hora del servidor · ${toDiscordTimestamp(startsAt, 't')} en tu hora`,
         `${icons.get('calendar')} ${describeDays(slot.days)}`,
         `${icons.get('hourglass')} Próximo ${toDiscordTimestamp(startsAt, 'R')}`,
     ].join('\n'));
     const week = [
-        `**${icons.get('calendar-days')} Semana** · hora de España`,
+        `**${icons.get('calendar-days')} Semana** · hora del servidor`,
         '```',
         ...buildWeekTable(data.slots),
         '```',
@@ -47,7 +47,7 @@ export function buildNextKothPanel(occurrence, now, context) {
         `-# Faltaban ${formatRemainingTime(now, startsAt)} al consultarlo`,
     ].join('\n');
     const details = [
-        `${icons.get('clock')} **${formatLocalTime(startsAt)}** en España · ${toDiscordTimestamp(startsAt, 't')} en tu hora`,
+        `${icons.get('clock')} **${formatLocalTime(startsAt)}** hora del servidor · ${toDiscordTimestamp(startsAt, 't')} en tu hora`,
         `${icons.get('calendar')} ${toDiscordTimestamp(startsAt, 'D')}`,
         `${icons.get('globe')} IP \`${context.serverIp}\``,
     ].join('\n');

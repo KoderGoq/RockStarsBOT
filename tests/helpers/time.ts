@@ -39,10 +39,13 @@ export function createTimeService(): KothTimeService {
   });
 }
 
+/** Zona real del servidor de Minecraft: UTC+2 todo el año. */
+export const SERVER_ZONE = 'Etc/GMT-2';
+
 /** Servicio de tiempo con el calendario REAL del servidor (el de `koth.config.ts`). */
 export function createRealScheduleTimeService(): KothTimeService {
   return new KothTimeService({
-    timezone: MADRID,
+    timezone: SERVER_ZONE,
     slots: kothConfig.slots,
     reminderOffsetsMinutes: kothConfig.reminderOffsetsMinutes,
   });

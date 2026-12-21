@@ -76,7 +76,7 @@ function buildReminderBlocks(reminder, context) {
     ].join('\n');
     const details = [
         `${icons.get('hourglass')} **Empieza** ${toDiscordTimestamp(startsAt, 'R')}`,
-        `${icons.get('clock')} **${formatLocalTime(startsAt)}** en España · ${toDiscordTimestamp(startsAt, 't')} en tu hora`,
+        `${icons.get('clock')} **${formatLocalTime(startsAt)}** hora del servidor · ${toDiscordTimestamp(startsAt, 't')} en tu hora`,
         `${icons.get('calendar')} ${toDiscordTimestamp(startsAt, 'F')}`,
         `${icons.get('globe')} IP \`${context.serverIp}\``,
     ].join('\n');

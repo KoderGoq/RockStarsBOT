@@ -92,10 +92,10 @@ describe('avisos automáticos del canal', () => {
     expect(text).not.toContain(`<t:${Math.floor(reminder60!.firesAt.toSeconds())}`);
   });
 
-  it('incluyen la hora oficial de España y la IP', () => {
+  it('incluyen la hora del servidor y la IP', () => {
     const text = textOf(buildReminderMessage(reminder60!, context));
 
-    expect(text).toContain('**17:00** en España');
+    expect(text).toContain('**17:00** hora del servidor');
     expect(text).toContain('`boutcraft.xyz`');
   });
 

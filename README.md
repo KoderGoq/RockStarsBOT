@@ -2,7 +2,7 @@
 
 Bot de Discord para el servidor de Minecraft **Boutcraft** (`boutcraft.xyz`). Anuncia automáticamente los eventos **KOTH (King of the Hill)** y ofrece comandos slash para consultar los horarios.
 
-- Dos KOTH (hora oficial de España, `Europe/Madrid`): el **Templo**, a las **19:00** todos los días, y el **Coliseo**, a las **22:00** todos los días **menos el jueves**.
+- Dos KOTH (hora del servidor, **UTC+2 todo el año**; en invierno es una hora más que en España): el **Templo**, a las **19:00** todos los días, y el **Coliseo**, a las **22:00** todos los días **menos el jueves**.
 
 | Día                       | KOTH                         |
 | ------------------------- | ---------------------------- |
@@ -87,7 +87,7 @@ Se validan con **Zod** al arrancar. Si falta alguna o es inválida, el bot no ar
 | `DISCORD_CHANNEL_ID`              |     ✅      | —                         | Canal donde se publican los avisos.                                                                                                                                                             |
 | `DISCORD_VOICE_CHANNEL_ID`        |             | —                         | Canal de voz ("el call") que se enlaza en los MD. Si falta, el MD dice "el canal de voz del servidor".                                                                                          |
 | `DISCORD_SUBSCRIPTION_CHANNEL_ID` |             | —                         | Canal exclusivo de suscripción: ahí funcionan `/koth suscribirme` y `/koth cancelar` y ahí se publica el panel con botones. Si falta, los comandos funcionan en cualquier canal y no hay panel. |
-| `TIMEZONE`                        |             | `Europe/Madrid`           | Zona horaria **IANA** oficial (no uses `UTC+1`).                                                                                                                                                |
+| `TIMEZONE`                        |             | `Etc/GMT-2`               | Zona horaria del servidor de Minecraft. El signo va al revés: `Etc/GMT-2` es UTC+2.                                                                                                             |
 | `MINECRAFT_SERVER_IP`             |             | `boutcraft.xyz`           | IP que aparece en los mensajes (no usa el nombre `SERVER_IP`, que muchos hosts reservan).                                                                                                       |
 | `DATABASE_PATH`                   |             | `./data/boutcraft.sqlite` | Ruta del fichero SQLite (la carpeta se crea sola).                                                                                                                                              |
 | `LOG_LEVEL`                       |             | `info`                    | `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`.                                                                                                                                  |
@@ -273,12 +273,12 @@ Los KOTH que ya han comenzado nunca se anuncian.
 
 ### Zonas horarias y cambios de horario
 
-Las horas se definen como **hora de reloj** en `Europe/Madrid` y se convierten a instantes exactos con la base de datos IANA (Luxon). No se usan offsets fijos.
+Las horas se definen como **hora de reloj** en la zona de `TIMEZONE` (por defecto `Etc/GMT-2`, UTC+2, la hora del servidor) y se convierten a instantes exactos con Luxon. El servidor no cambia al horario de invierno; si algún día lo hiciera, basta con poner `TIMEZONE=Europe/Madrid`, y los casos de cambio de hora de la tabla volverían a aplicarse.
 
 | Situación                                     | Comportamiento                                                                                                                                                                |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Horario normal                                | Templo 19:00 → avisos 18:00, 18:30 y 18:50. Coliseo 22:00 → avisos 21:00, 21:30 y 21:50.                                                                                      |
-| **Cambios de hora** (marzo y octubre)         | Los KOTH siguen a las 19:00 y 22:00 de España; lo que cambia es su equivalente en UTC. Ninguno cae en la hora del cambio (02:00-03:00).                                       |
+| **Cambios de hora** (marzo y octubre)         | No afectan con UTC+2 fijo: los KOTH son siempre a las 17:00 y 20:00 UTC.                                                                                                      |
 | KOTH configurado a las 02:00 (si se añade)    | Pertenece al día natural en que ocurre.                                                                                                                                       |
 | **Último domingo de marzo** (02:00 → 03:00)   | Si un KOTH se configurara a las 02:00, no existen ese día: se resuelve al primer instante válido (**03:00 CEST**). Los avisos siguen siendo 60, 30 y 10 minutos reales antes. |
 | **Último domingo de octubre** (03:00 → 02:00) | Si un KOTH se configurara a las 02:00, esa hora ocurre dos veces: se usa **la primera**, igual que `cron`, y el KOTH se anuncia **una sola vez**.                             |

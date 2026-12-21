@@ -3,7 +3,7 @@ import type { KothOccurrence } from '../../src/modules/koth/domain/koth.types.js
 import { createRealScheduleTimeService, madrid } from '../helpers/time.js';
 
 /**
- * El calendario REAL de Boutcraft (el que se publica en el servidor de Minecraft), hora de España:
+ * El calendario REAL de Boutcraft (el que se publica en el servidor de Minecraft), hora del servidor (UTC+2 todo el año):
  *
  *   Templo:  19:00 todos los días
  *   Coliseo: 22:00 todos los días menos el jueves
@@ -53,13 +53,13 @@ describe('calendario real de KOTH', () => {
     const next = timeService.getNextOccurrence(madrid('2026-12-17T19:00:01'));
 
     expect(next.slot.name).toBe('KOTH Templo');
-    expect(next.startsAt.toISO()).toBe('2026-12-18T19:00:00.000+01:00');
+    expect(next.startsAt.toISO()).toBe('2026-12-18T19:00:00.000+02:00');
   });
 
   it('el domingo por la noche, tras el Coliseo, sigue el Templo del lunes', () => {
     const next = timeService.getNextOccurrence(madrid('2026-12-20T22:00:01'));
 
-    expect(next.startsAt.toISO()).toBe('2026-12-21T19:00:00.000+01:00');
+    expect(next.startsAt.toISO()).toBe('2026-12-21T19:00:00.000+02:00');
   });
 
   it('los avisos del Coliseo son a las 21:00, 21:30 y 21:50', () => {
@@ -83,7 +83,14 @@ describe('calendario real de KOTH', () => {
     ).toEqual(['18:00', '18:30', '18:50']);
   });
 
-  it('respeta el horario de España también en verano (UTC+2)', () => {
+  it('en invierno el servidor sigue en UTC+2: el Templo es a las 11:00 de México', () => {
+    const templo = timeService.getNextOccurrence(madrid('2026-12-21T12:00'));
+
+    expect(templo.startsAt.setZone('America/Mexico_City').toFormat('HH:mm')).toBe('11:00');
+    expect(templo.startsAt.setZone('Europe/Madrid').toFormat('HH:mm')).toBe('18:00');
+  });
+
+  it('en verano también va en UTC+2', () => {
     const templo = timeService.getNextOccurrence(madrid('2026-07-01T12:00'));
 
     expect(templo.startsAt.toISO()).toBe('2026-07-01T19:00:00.000+02:00');
