@@ -114,7 +114,7 @@ describe('panel de /koth horarios', () => {
     expect(header).toContain('COLISEO');
     expect(thursday).toContain('19:00');
     expect(thursday).toContain('—');
-    expect(thursday).not.toContain('22:00');
+    expect(thursday).not.toContain('23:00');
   });
 
   it('indica los avisos automáticos y la IP', () => {

@@ -17,10 +17,13 @@ const rawKothConfig = {
      *
      * Los `id` son estables a propósito: forman parte de las claves guardadas en SQLite para no
      * repetir avisos. No los renombres aunque cambie el nombre o la hora del KOTH.
+     *
+     * Coliseo: el cartel del servidor dice 22:00, pero empieza a las 23:00 UTC+2 (15:00 de México),
+     * comprobado el 21/12/2026. El Templo sí coincide con el cartel (19:00, 11:00 de México).
      */
     slots: [
         { id: 'koth-1', name: 'KOTH Templo', hour: 19, minute: 0, days: EVERY_DAY },
-        { id: 'koth-2', name: 'KOTH Coliseo', hour: 22, minute: 0, days: ALL_BUT_THURSDAY },
+        { id: 'koth-2', name: 'KOTH Coliseo', hour: 23, minute: 0, days: ALL_BUT_THURSDAY },
     ],
     /** Avisos previos al inicio de cada KOTH, en minutos. */
     reminderOffsetsMinutes: [60, 30, 10],

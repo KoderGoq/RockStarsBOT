@@ -3,10 +3,11 @@ import type { KothOccurrence } from '../../src/modules/koth/domain/koth.types.js
 import { createRealScheduleTimeService, madrid } from '../helpers/time.js';
 
 /**
- * El calendario REAL de Boutcraft (el que se publica en el servidor de Minecraft), hora del servidor (UTC+2 todo el año):
+ * El calendario REAL de Boutcraft en hora UTC+2 (comprobado en el juego el 21/12/2026; el cartel dice
+ * 22:00 para el Coliseo, pero empieza una hora después):
  *
  *   Templo:  19:00 todos los días
- *   Coliseo: 22:00 todos los días menos el jueves
+ *   Coliseo: 23:00 todos los días menos el jueves
  *
  * Si los horarios cambian, esta es la prueba que hay que actualizar junto con `koth.config.ts`.
  */
@@ -34,9 +35,9 @@ describe('calendario real de KOTH', () => {
     }
   });
 
-  it('el Coliseo se celebra a las 22:00 todos los días menos el jueves', () => {
+  it('el Coliseo se celebra a las 23:00 todos los días menos el jueves', () => {
     for (const weekday of [1, 2, 3, 5, 6, 7]) {
-      expect(describeDay(weekday)).toContain('KOTH Coliseo 22:00');
+      expect(describeDay(weekday)).toContain('KOTH Coliseo 23:00');
     }
     expect(describeDay(4)).toEqual(['KOTH Templo 19:00']);
   });
@@ -46,7 +47,7 @@ describe('calendario real de KOTH', () => {
       2, 2, 2, 1, 2, 2, 2,
     ]);
     const hours = timeService.getOccurrencesInRange(week).map((o) => o.startsAt.hour);
-    expect(new Set(hours)).toEqual(new Set([19, 22]));
+    expect(new Set(hours)).toEqual(new Set([19, 23]));
   });
 
   it('el jueves tras el Templo, el siguiente KOTH es el Templo del viernes', () => {
@@ -57,20 +58,20 @@ describe('calendario real de KOTH', () => {
   });
 
   it('el domingo por la noche, tras el Coliseo, sigue el Templo del lunes', () => {
-    const next = timeService.getNextOccurrence(madrid('2026-12-20T22:00:01'));
+    const next = timeService.getNextOccurrence(madrid('2026-12-20T23:00:01'));
 
     expect(next.startsAt.toISO()).toBe('2026-12-21T19:00:00.000+02:00');
   });
 
-  it('los avisos del Coliseo son a las 21:00, 21:30 y 21:50', () => {
+  it('los avisos del Coliseo son a las 22:00, 22:30 y 22:50', () => {
     const coliseo = timeService.getNextOccurrence(madrid('2026-12-20T20:00'));
     const reminders = timeService.getReminders(coliseo);
 
     expect(coliseo.slot.name).toBe('KOTH Coliseo');
     expect(reminders.map((reminder) => reminder.firesAt.toFormat('HH:mm'))).toEqual([
-      '21:00',
-      '21:30',
-      '21:50',
+      '22:00',
+      '22:30',
+      '22:50',
     ]);
   });
 
@@ -88,6 +89,13 @@ describe('calendario real de KOTH', () => {
 
     expect(templo.startsAt.setZone('America/Mexico_City').toFormat('HH:mm')).toBe('11:00');
     expect(templo.startsAt.setZone('Europe/Madrid').toFormat('HH:mm')).toBe('18:00');
+  });
+
+  it('el Coliseo es a las 15:00 de México, cuatro horas después del Templo', () => {
+    const coliseo = timeService.getNextOccurrence(madrid('2026-12-21T19:00'));
+
+    expect(coliseo.slot.name).toBe('KOTH Coliseo');
+    expect(coliseo.startsAt.setZone('America/Mexico_City').toFormat('HH:mm')).toBe('15:00');
   });
 
   it('en verano también va en UTC+2', () => {

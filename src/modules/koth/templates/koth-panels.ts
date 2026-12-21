@@ -108,7 +108,7 @@ function buildPanel(accentColor: number, blocks: readonly string[]): Interaction
  * las columnas queden alineadas (letra de ancho fijo):
  *
  *         TEMPLO  COLISEO
- *   LUN   19:00    22:00
+ *   LUN   19:00    23:00
  *   JUE   19:00      —
  */
 function buildWeekTable(slots: readonly KothSlot[]): string[] {

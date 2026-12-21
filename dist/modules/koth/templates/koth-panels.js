@@ -63,7 +63,7 @@ function buildPanel(accentColor, blocks) {
  * las columnas queden alineadas (letra de ancho fijo):
  *
  *         TEMPLO  COLISEO
- *   LUN   19:00    22:00
+ *   LUN   19:00    23:00
  *   JUE   19:00      —
  */
 function buildWeekTable(slots) {
